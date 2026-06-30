@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+data/raw/
+.vault_key
+.vault_key_*
+
+reports/
+gx/
