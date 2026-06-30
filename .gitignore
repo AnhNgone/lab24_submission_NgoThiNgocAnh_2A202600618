@@ -7,5 +7,5 @@ data/raw/
 .vault_key
 .vault_key_*
 
-reports/
 gx/
+*.zip

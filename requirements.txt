@@ -1,0 +1,18 @@
+presidio-analyzer>=2.2.0
+presidio-anonymizer>=2.2.0
+numpy>=1.26.0,<3.0
+spacy>=3.7.4,<4.0
+pyvi>=0.1.1
+faker>=18.0.0
+pandas>=2.0.0
+casbin>=1.17.0
+fastapi>=0.100.0
+uvicorn>=0.22.0
+cryptography>=48.0.1
+# Lưu ý: code trong src/quality/validation.py dùng Fluent API
+# (context.data_sources, context.suites, gx.expectations.Expect*) -> cần GX 1.x
+great-expectations>=1.0.0
+pytest>=7.0.0
+bandit>=1.7.0
+pip-audit>=2.5.0
+python-multipart>=0.0.6

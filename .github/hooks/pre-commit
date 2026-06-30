@@ -1,0 +1,41 @@
+#!/bin/bash
+# Pre-commit hook: chạy security checks trước khi commit
+#
+# Lưu ý: máy dev không cài được git-secrets/TruffleHog binary (Windows,
+# không có Chocolatey) nên dùng scripts/secret_scan.py - scanner tự viết
+# bằng Python, cùng pattern với README (CCCD, password, secret_key, AWS key).
+# Nếu máy bạn có git-secrets thật, có thể thay lại bằng:
+#   git secrets --pre_commit_hook -- "$@"
+
+PYTHON="venv/Scripts/python.exe"
+if [ ! -f "$PYTHON" ]; then
+    PYTHON="python"
+fi
+
+echo "Running security checks..."
+
+# 1. Secret scan (thay thế git-secrets)
+"$PYTHON" scripts/secret_scan.py staged
+if [ $? -ne 0 ]; then
+    echo "Secret scan found potential secrets! Commit blocked."
+    exit 1
+fi
+
+# 2. Bandit SAST scan
+echo "Running Bandit SAST..."
+"$PYTHON" -m bandit -r src/ -ll -q
+if [ $? -ne 0 ]; then
+    echo "Bandit found security issues! Review above."
+    exit 1
+fi
+
+# 3. pip-audit dependency check
+echo "Checking dependencies for CVEs..."
+"$PYTHON" -m pip_audit
+if [ $? -ne 0 ]; then
+    echo "Vulnerable dependencies found! Update before committing."
+    exit 1
+fi
+
+echo "All security checks passed!"
+exit 0

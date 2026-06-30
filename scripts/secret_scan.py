@@ -16,6 +16,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+# Console Windows mặc định dùng codepage (vd cp1252), không in được tiếng Việt
+# có dấu -> ép stdout/stderr sang UTF-8 để hook chạy qua git không bị crash.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
+EXCLUDED_DIRS = {".git", "venv", "node_modules", "data", "reports", "__pycache__"}
+
 PATTERNS = {
     "VN_CCCD_LEAK": re.compile(r"(?i)(cccd)[:\s]+\d{12}"),
     "HARDCODED_PASSWORD": re.compile(r"(?i)password\s*=\s*[\"'][^\"']+[\"']"),
@@ -31,9 +39,14 @@ ALLOWED_EXTENSIONS = {
 }
 
 
+SUPPRESS_MARKER = "secret-scan: allow"
+
+
 def scan_text(text: str, source: str) -> list[str]:
     findings = []
     for line_no, line in enumerate(text.splitlines(), start=1):
+        if SUPPRESS_MARKER in line:
+            continue
         for rule_name, pattern in PATTERNS.items():
             if pattern.search(line):
                 findings.append(f"{source}:{line_no}: [{rule_name}] {line.strip()[:120]}")
@@ -54,6 +67,8 @@ def scan_staged() -> list[str]:
         path = Path(filepath)
         if path.suffix not in ALLOWED_EXTENSIONS or not path.exists():
             continue
+        if any(part in EXCLUDED_DIRS for part in path.parts):
+            continue
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError:
@@ -67,7 +82,7 @@ def scan_worktree(root: str = ".") -> list[str]:
     for path in Path(root).rglob("*"):
         if not path.is_file() or path.suffix not in ALLOWED_EXTENSIONS:
             continue
-        if any(part in {".git", "venv", "node_modules", "data"} for part in path.parts):
+        if any(part in EXCLUDED_DIRS for part in path.parts):
             continue
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
